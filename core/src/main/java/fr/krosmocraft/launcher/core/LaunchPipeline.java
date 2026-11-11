@@ -78,16 +78,14 @@ public final class LaunchPipeline {
 			settings.save(layout.settingsFile());
 		}
 		PresetApplier.mergeOptions(layout.gameDir().resolve("options.txt"),
-				Map.of("fullscreen", String.valueOf(settings.fullscreen)));
+				Map.of("fullscreen", String.valueOf(settings.fullscreen),
+						"exclusiveFullscreen", String.valueOf(!settings.borderless)));
 
 		List<String> modArgs = new ArrayList<>(List.of(
 				"--token", session.token(),
 				"--server", server.address(),
 				"--port", String.valueOf(server.port()),
 				"--krosmoLang", settings.krosmoLanguageArg()));
-		if (settings.borderless) {
-			modArgs.add("--borderless"); // handled by our mod, vanilla has no borderless mode
-		}
 		List<String> command = LaunchCommand.build(new LaunchCommand.Inputs(
 				prepared.profile(), layout, platform, prepared.java(), session.pseudo(), offlineUuid(session.pseudo()),
 				settings.memoryMb, settings.windowWidth(), settings.windowHeight(), modArgs));

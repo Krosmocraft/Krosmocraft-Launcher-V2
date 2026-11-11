@@ -65,6 +65,8 @@ public final class LaunchGuard {
 	}
 
 	private static boolean devDebugger(String arg) {
-		return arg.startsWith("-agentlib:jdwp") && !"krosmocraft-launcher".equals(LaunchGuard.class.getClassLoader().getName());
+		boolean debugger = arg.startsWith("-agentlib:jdwp")
+				|| arg.startsWith("-javaagent:") && arg.contains("JetBrains") && arg.contains("debugger-agent.jar");
+		return debugger && !"krosmocraft-launcher".equals(LaunchGuard.class.getClassLoader().getName());
 	}
 }
