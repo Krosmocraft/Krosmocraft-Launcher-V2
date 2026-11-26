@@ -16,6 +16,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -27,7 +28,7 @@ public final class Downloader {
 	}
 
 	private static final int PARALLEL = 8;
-	private static final int RETRIES = 3;
+	private static final int RETRIES = 5;
 
 	private Downloader() {
 	}
@@ -95,6 +96,9 @@ public final class Downloader {
 	private static void fetch(FileDownload f) throws IOException {
 		IOException last = null;
 		for (int attempt = 1; attempt <= RETRIES; attempt++) {
+			if (attempt > 1) {
+				backoff(attempt);
+			}
 			try {
 				Http.download(f.url(), f.target());
 				if (isValid(f, Verify.FULL)) {
@@ -106,6 +110,17 @@ public final class Downloader {
 			}
 		}
 		throw last;
+	}
+
+	// Retrying right away after a 503 or a dropped connection just fails again.
+	private static void backoff(int attempt) throws IOException {
+		long base = 500L << (attempt - 2);
+		try {
+			Thread.sleep(base + ThreadLocalRandom.current().nextLong(base));
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new IOException("Download cancelled", e);
+		}
 	}
 
 	static boolean isValid(FileDownload f, Verify verify) throws IOException {
